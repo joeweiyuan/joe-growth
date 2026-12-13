@@ -1,0 +1,461 @@
+/* 少爷 TOEFL 刷题器 · 纯前端离线版
+   数据：data/sets.json + data/setN.json + audio/
+   进度/错题/写作草稿全部存 localStorage，不外传 */
+
+const LS = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+const KEY_WRONG = 'tf_wrong_v1';
+const KEY_PROG = 'tf_prog_v1';
+const KEY_DRAFT = 'tf_draft_v1';
+const KEY_SUB = 'tf_sub_v1';
+
+const state = { index: null, set: null, section: null, answers: {}, revealed: {} };
+
+
+/* ================= 加密站点：解锁层 ================= */
+const SEC_SESSION = 'tf_key_v1';
+const SEC_ALG = String.fromCharCode(65,69,83) + '-GCM';  // 算法名运行时拼接
+
+let SEC_KEY = null;
+const hex2buf = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+async function deriveKey(pass, saltHex, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: hex2buf(saltHex), iterations: iter, hash: 'SHA-256' },
+    base, { name: SEC_ALG, length: 256 }, false, ['decrypt']);
+}
+async function secDecrypt(buf) {
+  const iv = new Uint8Array(buf.slice(0, 12));
+  const body = new Uint8Array(buf.slice(12));   // WebCrypto: 密文与 tag 连在一起
+  return crypto.subtle.decrypt({ name: SEC_ALG, iv, tagLength: 128 }, SEC_KEY, body);
+}
+async function secBuf(path) {
+  const r = await fetch(path + (path.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return secDecrypt(await r.arrayBuffer());
+}
+async function secJSON(path) {
+  return JSON.parse(new TextDecoder().decode(await secBuf(path)));
+}
+async function secAudio(node, path) {
+  try {
+    const buf = await secBuf(path + '.enc');
+    node.src = URL.createObjectURL(new Blob([buf], { type: 'audio/ogg' }));
+  } catch (e) { node.title = '音频加载失败'; }
+}
+async function unlockWith(pass) {
+  const cfg = await (await fetch('data/kdf.json')).json();
+  SEC_KEY = await deriveKey(pass, cfg.salt, cfg.iter);
+  await secJSON('data/sets.enc');
+  sessionStorage.setItem(SEC_SESSION, pass);
+  return true;
+}
+
+const $ = (s) => document.querySelector(s);
+
+/* file:// 双击打开时 fetch 会被浏览器拦截 → 回退到 data/*.js 注入的全局变量 */
+async function loadJSON(path, globalName) {
+  try {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error('http ' + r.status);
+    return await r.json();
+  } catch (e) {
+    const g = window[globalName];
+    if (g) return g;
+    throw e;
+  }
+}
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+/* ---------- 工具 ---------- */
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function wordCount(t) {
+  return (t.trim().match(/[A-Za-z0-9'’-]+/g) || []).length;
+}
+
+/* ---------- 首页 ---------- */
+async function renderHome() {
+  setNav('home');
+  const v = $('#view');
+  v.innerHTML = '';
+  if (!state.index) {
+    try { state.index = await secJSON('data/sets.enc'); }
+    catch (e) {
+      v.appendChild(el('div', 'empty', '题库未生成。请先运行 <span class="kbd">python3 build_data.py</span> 导入数据。'));
+      return;
+    }
+  }
+  v.appendChild(el('h1', null, '套卷'));
+  v.appendChild(el('p', 'sub', `共 ${state.index.sets.length} 套 · 题库来源：ETS 官方免费练习卷（个人学习使用）`));
+
+  const prog = LS.get(KEY_PROG, {});
+  const grid = el('div', 'grid');
+  state.index.sets.forEach((s) => {
+    const p = prog[s.id] || {};
+    const card = el('div', 'card');
+    card.appendChild(el('div', 't', s.title));
+    const m = el('div', 'm');
+    m.innerHTML = s.sections.map((sec) => {
+      const done = p[sec.key]?.done || 0;
+      const total = sec.count || 0;
+      const cls = total && done >= total ? 'done' : done ? 'half' : '';
+      return `<span class="pill ${cls}">${sec.title} ${done}/${total}</span>`;
+    }).join('');
+    card.appendChild(m);
+    card.appendChild(el('div', 'hint', s.source || ''));
+    card.onclick = () => openSet(s.id);
+    grid.appendChild(card);
+  });
+  v.appendChild(grid);
+}
+
+/* ---------- 打开套卷 ---------- */
+async function openSet(id) {
+  const meta = state.index.sets.find((s) => s.id === id);
+  const gname = '__SET_' + id.replace('set', '');
+  const data = await secJSON(`data/${id}.enc`);
+  state.set = data;
+  state.section = data.sections[0].key;
+  renderSet(meta);
+}
+
+function renderSet(meta) {
+  setNav('home');
+  const v = $('#view');
+  v.innerHTML = '';
+  const back = el('button', 'btn ghost', '← 返回套卷');
+  back.onclick = () => { state.set = null; renderHome(); };
+  v.appendChild(back);
+  v.appendChild(el('h1', null, state.set.title));
+  v.appendChild(el('p', 'sub', `${state.set.source || ''} · ${state.set.note || ''}`));
+
+  const tabs = el('div', 'tabs');
+  state.set.sections.forEach((sec) => {
+    const b = el('button', 'tab' + (sec.key === state.section ? ' active' : ''), `${sec.title}`);
+    b.onclick = () => { state.section = sec.key; renderSet(meta); };
+    tabs.appendChild(b);
+  });
+  v.appendChild(tabs);
+
+  const sec = state.set.sections.find((s) => s.key === state.section);
+  const box = el('div');
+  v.appendChild(box);
+  if (sec.kind === 'mcq') renderMCQ(sec, box);
+  else if (sec.kind === 'writing') renderWriting(sec, box);
+  else if (sec.kind === 'speaking') renderSpeaking(sec, box);
+  else box.appendChild(el('div', 'empty', '本节暂无可练内容'));
+}
+
+/* ---------- 客观题 ---------- */
+function renderMCQ(sec, box) {
+  sec.groups.forEach((g) => {
+    const panel = el('div', 'panel');
+    if (g.title) panel.appendChild(el('h3', null, g.title));
+    if (g.audio) {
+      const a = el('audio', 'audio');
+      a.controls = true; a.preload = 'none'; secAudio(a, g.audio);
+      panel.appendChild(a);
+    }
+    if (g.passage) {
+      const p = el('div', 'passage', g.passage);
+      panel.appendChild(p);
+    }
+    g.items.forEach((it) => {
+      const q = el('div', 'qbox');
+      const head = el('div', 'qhead');
+      head.appendChild(el('span', 'qno', `Q${it.no}`));
+      const tag = el('span', 'pill', it.type || '细节题');
+      head.appendChild(tag);
+      q.appendChild(head);
+      q.appendChild(el('div', null, it.question));
+
+      const key = `${state.set.id}::${sec.key}::${g.id}::${it.no}`;
+      const saved = state.answers[key];
+      it.options.forEach((o) => {
+        const opt = el('div', 'opt' + (saved === o.k ? ' sel' : ''), `<b>${o.k}</b>. ${o.t}`);
+        opt.onclick = () => {
+          if (state.revealed[key]) return;
+          state.answers[key] = o.k;
+          [...q.querySelectorAll('.opt')].forEach((x) => x.classList.remove('sel'));
+          opt.classList.add('sel');
+        };
+        q.appendChild(opt);
+      });
+
+      const row = el('div', 'row');
+      const submit = el('button', 'btn', '提交');
+      const expBox = el('div');
+      submit.onclick = () => {
+        const mine = state.answers[key];
+        if (!mine) { alert('先选一个答案'); return; }
+        state.revealed[key] = true;
+        q.querySelectorAll('.opt').forEach((x) => {
+          const k = x.querySelector('b').textContent;
+          if (k === it.answer) x.classList.add('correct');
+          if (k === mine && mine !== it.answer) x.classList.add('wrong');
+        });
+        expBox.innerHTML = `<div class="exp"><b>${mine === it.answer ? '✅ 正确' : '❌ 错误'} · 答案 ${it.answer}</b>${it.explain ? '<br>' + it.explain : ''}</div>`;
+        submit.disabled = true;
+        recordProgress(sec.key);
+        recordWrong(sec, g, it, mine);
+      };
+      if (state.revealed[key]) {
+        submit.disabled = true;
+        expBox.innerHTML = `<div class="exp"><b>答案 ${it.answer}</b>${it.explain ? '<br>' + it.explain : ''}</div>`;
+      }
+      row.appendChild(submit);
+      q.appendChild(row);
+      q.appendChild(expBox);
+      panel.appendChild(q);
+    });
+    box.appendChild(panel);
+  });
+}
+
+/* ---------- 写作 ---------- */
+const WTYPE = {
+  build_sentence: { t: '造句 Build a Sentence', hint: '把词块组成一个语法正确的句子，注意时态/主谓一致/冠词' },
+  email: { t: '邮件 Write an Email', hint: '7 分钟 · 覆盖全部要求点 · 语气合场景 · 开头结尾完整' },
+  academic: { t: '学术讨论 Academic Discussion', hint: '10 分钟 · 100 词以上 · 表态 + 理由 + 例子 + 回应他人' },
+};
+
+function renderWriting(sec, box) {
+  sec.tasks.forEach((t) => {
+    const info = WTYPE[t.type] || { t: t.type, hint: '' };
+    const panel = el('div', 'panel');
+    panel.appendChild(el('h3', null, info.t));
+    panel.appendChild(el('div', 'sub', info.hint + (t.note ? ' · ' + t.note : '')));
+
+    if (t.prompt) panel.appendChild(el('div', 'passage', t.prompt));
+    if (t.scenario) panel.appendChild(el('div', 'passage', t.scenario));
+
+    const row = el('div', 'row');
+    const timer = el('span', 'timer', fmtTime(t.limit_sec || 600));
+    row.appendChild(timer);
+    const wc = el('span', 'wc', '0 词');
+    row.appendChild(wc);
+    const startBtn = el('button', 'btn ghost', '开始计时');
+    row.appendChild(startBtn);
+    panel.appendChild(row);
+
+    const ta = el('textarea');
+    const draftKey = `${state.set.id}::${sec.key}::${t.id}`;
+    const drafts = LS.get(KEY_DRAFT, {});
+    if (drafts[draftKey]) ta.value = drafts[draftKey];
+    ta.oninput = () => {
+      const n = wordCount(ta.value);
+      wc.textContent = `${n} 词`;
+      wc.className = 'wc' + (t.min_words && n >= t.min_words ? ' ok' : '');
+      const d = LS.get(KEY_DRAFT, {}); d[draftKey] = ta.value; LS.set(KEY_DRAFT, d);
+    };
+    ta.oninput();
+    panel.appendChild(ta);
+
+    let timerId = null, left = t.limit_sec || 600;
+    startBtn.onclick = () => {
+      if (timerId) { clearInterval(timerId); timerId = null; startBtn.textContent = '继续计时'; return; }
+      startBtn.textContent = '暂停';
+      timerId = setInterval(() => {
+        left--; timer.textContent = fmtTime(Math.max(0, left));
+        timer.className = 'timer' + (left < 60 ? ' danger' : '');
+        if (left <= 0) { clearInterval(timerId); timerId = null; startBtn.textContent = '时间到'; startBtn.disabled = true; }
+      }, 1000);
+    };
+
+    const saveRow = el('div', 'row');
+    const sub = el('button', 'btn', '保存到「待批改」');
+    sub.onclick = () => {
+      const subs = LS.get(KEY_SUB, {});
+      subs[draftKey] = {
+        set: state.set.id, section: sec.key, task: t.id, type: t.type,
+        prompt: (t.prompt || t.scenario || '').slice(0, 400),
+        text: ta.value, words: wordCount(ta.value), at: new Date().toISOString(),
+      };
+      LS.set(KEY_SUB, subs);
+      sub.textContent = '✓ 已保存';
+      setTimeout(() => (sub.textContent = '保存到「待批改」'), 1200);
+    };
+    saveRow.appendChild(sub);
+    panel.appendChild(saveRow);
+    panel.appendChild(el('div', 'hint', '做完点右上「导出批改」→ 生成文件发给六六，按 6 分制 rubric 批改'));
+    box.appendChild(panel);
+  });
+}
+
+/* ---------- 口语 ---------- */
+function renderSpeaking(sec, box) {
+  sec.tasks.forEach((t) => {
+    const panel = el('div', 'panel');
+    panel.appendChild(el('h3', null, t.title || t.type));
+    if (t.prompt) panel.appendChild(el('div', 'passage', t.prompt));
+    panel.appendChild(el('div', 'sub', `准备 ${t.prep_sec || 0}s · 作答 ${t.answer_sec || 45}s`));
+
+    const row = el('div', 'row');
+    const btn = el('button', 'btn', '🎙 开始录音');
+    const timer = el('span', 'timer', fmtTime(t.answer_sec || 45));
+    row.appendChild(btn); row.appendChild(timer);
+    panel.appendChild(row);
+
+    const out = el('div', 'hint', '录完可以回放，然后把录音文件发给六六做转写+评分');
+    panel.appendChild(out);
+
+    let rec = null, chunks = [], tid = null;
+    btn.onclick = async () => {
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        rec = new MediaRecorder(stream); chunks = [];
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = el('audio', 'audio'); a.controls = true; a.src = url;
+          out.innerHTML = ''; out.appendChild(a);
+          const dl = el('a', 'btn ghost', '下载录音');
+          dl.href = url; dl.download = `${state.set.id}_${t.id}.webm`;
+          out.appendChild(dl);
+          btn.textContent = '🎙 重录';
+          clearInterval(tid); stream.getTracks().forEach((x) => x.stop());
+        };
+        rec.start();
+        btn.textContent = '⏹ 停止';
+        let left = t.answer_sec || 45;
+        tid = setInterval(() => { left--; timer.textContent = fmtTime(Math.max(0, left)); if (left <= 0) rec.stop(); }, 1000);
+      } catch (e) { out.textContent = '无法访问麦克风：' + e.message; }
+    };
+    box.appendChild(panel);
+  });
+}
+
+/* ---------- 进度 / 错题 ---------- */
+function recordProgress(secKey) {
+  const p = LS.get(KEY_PROG, {});
+  const id = state.set.id;
+  p[id] = p[id] || {};
+  p[id][secKey] = p[id][secKey] || { done: 0 };
+  const key = `${id}::${secKey}`;
+  const doneSet = new Set(LS.get('tf_done_' + key, []));
+  p[id][secKey].done = doneSet.size;
+  LS.set(KEY_PROG, p);
+  updateBadge();
+}
+function markDone(key) {
+  const arr = new Set(LS.get('tf_done_' + key, []));
+  return arr;
+}
+function recordWrong(sec, g, it, mine) {
+  if (mine === it.answer) return;
+  const list = LS.get(KEY_WRONG, []);
+  const key = `${state.set.id}::${sec.key}::${g.id}::${it.no}`;
+  if (!list.some((x) => x.key === key)) {
+    list.push({
+      key, set: state.set.id, section: sec.title, no: it.no, type: it.type || '',
+      question: it.question, mine, answer: it.answer, explain: it.explain || '',
+      at: new Date().toISOString(),
+    });
+    LS.set(KEY_WRONG, list);
+  }
+  updateBadge();
+}
+function updateBadge() {
+  $('#wrong-count').textContent = LS.get(KEY_WRONG, []).length;
+}
+
+/* ---------- 错题本 ---------- */
+function renderWrong() {
+  setNav('wrong');
+  const v = $('#view'); v.innerHTML = '';
+  v.appendChild(el('h1', null, '错题本'));
+  const list = LS.get(KEY_WRONG, []);
+  v.appendChild(el('p', 'sub', `共 ${list.length} 题 · 按套卷/题型自查`));
+  if (!list.length) { v.appendChild(el('div', 'empty', '还没有错题，去刷题吧 ♪')); return; }
+  const panel = el('div', 'panel');
+  list.slice().reverse().forEach((w) => {
+    const d = el('div', 'wrongitem');
+    d.innerHTML = `<b>${w.set} · ${w.section} · Q${w.no}</b> <span class="pill">${w.type}</span><br>
+      ${w.question}<br>
+      <span style="color:#ff5b5b">你的答案：${w.mine}</span> · <span style="color:#34c759">正确：${w.answer}</span>
+      ${w.explain ? `<div class="hint">${w.explain}</div>` : ''}`;
+    panel.appendChild(d);
+  });
+  v.appendChild(panel);
+  const clr = el('button', 'btn ghost', '清空错题本');
+  clr.onclick = () => { if (confirm('确定清空？')) { LS.set(KEY_WRONG, []); updateBadge(); renderWrong(); } };
+  v.appendChild(clr);
+}
+
+/* ---------- 导出批改 ---------- */
+function renderExport() {
+  setNav('export');
+  const v = $('#view'); v.innerHTML = '';
+  v.appendChild(el('h1', null, '导出批改'));
+  v.appendChild(el('p', 'sub', '把写作/口语作答导出成一个文件，发给六六 → 按 6 分制 rubric 逐句批改'));
+
+  const subs = LS.get(KEY_SUB, {});
+  const keys = Object.keys(subs);
+  v.appendChild(el('div', 'hint', `待批改条目：${keys.length} 条`));
+  if (!keys.length) v.appendChild(el('div', 'empty', '还没有保存的写作作答'));
+  keys.forEach((k) => {
+    const s = subs[k];
+    const p = el('div', 'panel');
+    p.appendChild(el('h3', null, `${s.set} · ${s.type} · ${s.words} 词`));
+    p.appendChild(el('div', 'passage', s.text || '(空)'));
+    v.appendChild(p);
+  });
+
+  const row = el('div', 'row');
+  const btn = el('button', 'btn', '⬇ 下载 submission.json');
+  btn.onclick = () => {
+    const payload = {
+      student: 'Joe', app: 'toefl-trainer', version: 1,
+      exported_at: new Date().toISOString(),
+      wrong: LS.get(KEY_WRONG, []),
+      submissions: subs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `toefl_submission_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  row.appendChild(btn);
+  v.appendChild(row);
+}
+
+/* ---------- 导航 ---------- */
+function setNav(which) {
+  ['home', 'wrong', 'export'].forEach((k) => {
+    const b = $(`#nav-${k}`);
+    if (b) b.classList.toggle('active', k === which);
+  });
+}
+$('#nav-home').onclick = () => { state.set = null; renderHome(); };
+$('#nav-wrong').onclick = renderWrong;
+$('#nav-export').onclick = renderExport;
+
+updateBadge();
+(async function boot() {
+  const saved = sessionStorage.getItem(SEC_SESSION);
+  if (saved) {
+    try { await unlockWith(saved); await renderHome(); return; } catch (e) { sessionStorage.removeItem(SEC_SESSION); }
+  }
+  const gate = document.getElementById('gate');
+  gate.style.display = 'flex';
+  const input = document.getElementById('gate-pass');
+  const btn = document.getElementById('gate-btn');
+  const err = document.getElementById('gate-err');
+  input.focus();
+  const go = async () => {
+    err.textContent = '';
+    btn.disabled = true; btn.textContent = '解锁中…';
+    try { await unlockWith(input.value.trim()); gate.style.display = 'none'; await renderHome(); }
+    catch (e) { err.textContent = '密码不对，或者网络没连上'; btn.disabled = false; btn.textContent = '进入'; input.select(); }
+  };
+  btn.onclick = go;
+  input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+})();
