@@ -61,3 +61,15 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .wrongitem{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
 .wrongitem b{color:var(--acc)}
 .kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+
+/* 填词题 */
+.fillbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+.fillpassage{font-size:16px;line-height:2.5;color:var(--txt);white-space:pre-wrap}
+.fillinput{background:#0f1216;border:1px solid #3a4450;border-bottom:2px solid var(--acc);border-radius:4px;
+  color:#7fd1ff;font-family:var(--mono);font-size:15px;padding:2px 4px;margin:0 2px;text-align:center;outline:none}
+.fillinput:focus{border-bottom-color:#7fd1ff;background:#141a21}
+.fillinput.ok{border-color:var(--ok);color:var(--ok);background:#12231a}
+.fillinput.bad{border-color:var(--bad);color:var(--bad);background:#251316}
+.fillinput.shown{color:var(--warn);border-color:var(--warn)}
+.fillmarks{margin:10px 0 4px;min-height:22px}
+.g{color:var(--ok)}.y{color:var(--warn)}.r{color:var(--bad)}

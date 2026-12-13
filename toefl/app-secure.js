@@ -446,9 +446,152 @@ function renderExport() {
   v.appendChild(row);
 }
 
+
+/* 填词题 loader */
+const FILL_LOADER = (p) => secJSON(p + '.enc');
+
+/* ---------- 填词题（Vincent 老师题库） ---------- */
+const FILL_KEY = 'tf_fill_v1';
+let fillData = null;
+let fillIdx = 0;
+let fillResult = null;
+
+async function loadFillData() {
+  if (fillData) return fillData;
+  fillData = await FILL_LOADER('data/fill');
+  const saved = LS.get(FILL_KEY, {});
+  fillIdx = saved.last || 0;
+  return fillData;
+}
+
+function fillProgress() {
+  const saved = LS.get(FILL_KEY, {});
+  const done = Object.keys(saved.done || {}).length;
+  return { done, total: fillData ? fillData.items.length : 0 };
+}
+
+async function renderFill() {
+  setNav('fill');
+  const v = $('#view');
+  v.innerHTML = '<div class="empty">正在加载填词题…</div>';
+  try { await loadFillData(); } catch (e) {
+    v.innerHTML = '<div class="empty">填词题库加载失败：' + ((e && e.message) || e) + '</div>';
+    return;
+  }
+  paintFill();
+}
+
+function paintFill() {
+  const v = $('#view');
+  v.innerHTML = '';
+  const it = fillData.items[fillIdx];
+  const saved = LS.get(FILL_KEY, {});
+  const prev = (saved.done || {})[it.id];
+
+  const top = el('div', 'filltop');
+  top.appendChild(el('h1', null, '填词题专练'));
+  top.appendChild(el('p', 'sub', `第 ${fillIdx + 1} / ${fillData.items.length} 题 · Vincent 老师题库 · 2026 新制 Fill in the missing letters`));
+  v.appendChild(top);
+
+  const box = el('div', 'fillbox');
+  const para = el('div', 'fillpassage');
+  it.parts.forEach((part) => {
+    if (part.type === 'text') {
+      para.appendChild(document.createTextNode(part.v));
+    } else {
+      const b = it.blanks[part.idx];
+      const maxLen = Math.max(b.answer ? b.answer.length : b.n, b.n, 1) + 2;
+      const inp = el('input', 'fillinput');
+      inp.type = 'text';
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.maxLength = maxLen;
+      inp.style.width = Math.max(38, (b.n + 2) * 13) + 'px';
+      inp.dataset.idx = String(part.idx);
+      inp.setAttribute('aria-label', '第' + (part.idx + 1) + '空');
+      if (prev && prev.answers && prev.answers[part.idx] != null) inp.value = prev.answers[part.idx];
+      inp.oninput = () => { inp.classList.remove('ok', 'bad'); };
+      para.appendChild(inp);
+    }
+  });
+  box.appendChild(para);
+  v.appendChild(box);
+
+  const marks = el('div', 'fillmarks');
+  marks.id = 'fill-marks';
+  v.appendChild(marks);
+
+  const row = el('div', 'row');
+  const bPrev = el('button', 'btn ghost', '← 上一题');
+  bPrev.disabled = fillIdx === 0;
+  bPrev.onclick = () => { fillIdx = Math.max(0, fillIdx - 1); saveFillPos(); paintFill(); };
+  const bSubmit = el('button', 'btn', '提交判分');
+  bSubmit.onclick = () => gradeFill();
+  const bShow = el('button', 'btn ghost', '显示答案');
+  bShow.onclick = () => revealFill();
+  const bNext = el('button', 'btn', '下一题 →');
+  bNext.onclick = () => { fillIdx = Math.min(fillData.items.length - 1, fillIdx + 1); saveFillPos(); paintFill(); };
+  row.append(bPrev, bSubmit, bShow, bNext);
+  v.appendChild(row);
+
+  if (prev && prev.score != null) {
+    marks.innerHTML = `<span class="sub">上次：<b>${prev.score}/10</b>（${new Date(prev.ts).toLocaleDateString()}）</span>`;
+  }
+}
+
+function saveFillPos() {
+  const saved = LS.get(FILL_KEY, {});
+  saved.last = fillIdx;
+  LS.set(FILL_KEY, saved);
+}
+
+function readFillInputs() {
+  const inputs = [...document.querySelectorAll('.fillinput')];
+  return inputs.map((i) => i.value.trim());
+}
+
+function gradeFill() {
+  const it = fillData.items[fillIdx];
+  const inputs = [...document.querySelectorAll('.fillinput')];
+  const typed = readFillInputs();
+  let score = 0;
+  inputs.forEach((inp, k) => {
+    const b = it.blanks[k];
+    const t = typed[k].toLowerCase().replace(/[^a-z]/g, '');
+    const word = (b.prefix + t).toLowerCase();
+    const ok = t && (t === (b.answer || '').toLowerCase() || word === (b.word || '').toLowerCase());
+    inp.classList.remove('ok', 'bad');
+    inp.classList.add(ok ? 'ok' : 'bad');
+    if (ok) score += 1;
+  });
+  const saved = LS.get(FILL_KEY, {});
+  saved.done = saved.done || {};
+  saved.done[it.id] = { score, ts: Date.now(), answers: typed };
+  saved.last = fillIdx;
+  LS.set(FILL_KEY, saved);
+
+  const marks = $('#fill-marks');
+  const total = it.blanks.length;
+  marks.innerHTML = `<div class="sub">得分：<b class="${score === total ? 'g' : score * 2 >= total ? 'y' : 'r'}">${score}/${total}</b> · 错题已记录</div>`;
+  updateBadge && updateBadge();
+}
+
+function revealFill() {
+  const it = fillData.items[fillIdx];
+  const inputs = [...document.querySelectorAll('.fillinput')];
+  inputs.forEach((inp, k) => {
+    const b = it.blanks[k];
+    if (!inp.value) inp.value = b.answer || b.word || '';
+    inp.classList.add('shown');
+  });
+  const marks = $('#fill-marks');
+  marks.innerHTML = '<div class="sub">已显示答案（这次不计分）</div>';
+}
+
+
 /* ---------- 导航 ---------- */
 function setNav(which) {
-  ['home', 'wrong', 'export'].forEach((k) => {
+  ['home', 'fill', 'wrong', 'export'].forEach((k) => {
     const b = $(`#nav-${k}`);
     if (b) b.classList.toggle('active', k === which);
   });
@@ -456,6 +599,7 @@ function setNav(which) {
 $('#nav-home').onclick = () => { state.set = null; renderHome(); };
 $('#nav-wrong').onclick = renderWrong;
 $('#nav-export').onclick = renderExport;
+$('#nav-fill').onclick = renderFill;
 
 updateBadge();
 window.addEventListener('unhandledrejection', (e) => {
