@@ -581,7 +581,7 @@ function revealFill() {
   const inputs = [...document.querySelectorAll('.fillinput')];
   inputs.forEach((inp, k) => {
     const b = it.blanks[k];
-    if (!inp.value) inp.value = b.answer || b.word || '';
+    inp.value = b.answer || b.word || '';
     inp.classList.add('shown');
   });
   const marks = $('#fill-marks');
