@@ -42,7 +42,7 @@ async function secJSON(path) {
 async function secAudio(node, path) {
   try {
     const buf = await secBuf(path + '.enc');
-    node.src = URL.createObjectURL(new Blob([buf], { type: 'audio/ogg' }));
+    node.src = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
   } catch (e) { node.title = '音频加载失败'; }
 }
 async function unlockWith(pass) {
