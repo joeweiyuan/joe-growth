@@ -108,6 +108,10 @@ async function renderHome() {
     }).join('');
     card.appendChild(m);
     card.appendChild(el('div', 'hint', s.source || ''));
+    const go = el('button', 'btn', '开始做题 →');
+    go.style.marginTop = '10px';
+    go.onclick = (ev) => { ev.stopPropagation(); openSet(s.id); };
+    card.appendChild(go);
     card.onclick = () => openSet(s.id);
     grid.appendChild(card);
   });
@@ -117,11 +121,26 @@ async function renderHome() {
 /* ---------- 打开套卷 ---------- */
 async function openSet(id) {
   const meta = state.index.sets.find((s) => s.id === id);
-  const gname = '__SET_' + id.replace('set', '');
-  const data = await secJSON(`data/${id}.enc`);
-  state.set = data;
-  state.section = data.sections[0].key;
-  renderSet(meta);
+  const v = $('#view');
+  v.innerHTML = '<div class="empty">正在加载套卷…（首次约 1-2 秒）</div>';
+  window.scrollTo(0, 0);
+  try {
+    const data = await secJSON(`data/${id}.enc`);
+    if (!data || !data.sections || !data.sections.length) throw new Error('题库结构异常');
+    state.set = data;
+    state.section = data.sections[0].key;
+    renderSet(meta);
+  } catch (e) {
+    v.innerHTML = '';
+    v.appendChild(el('div', 'empty',
+      `套卷加载失败：<b>${(e && e.name) || 'Error'}</b> ${(e && e.message) || ''}<br><br>`));
+    const b1 = el('button', 'btn', '重试');
+    b1.onclick = () => openSet(id);
+    const b2 = el('button', 'btn ghost', '重新登录');
+    b2.onclick = () => { sessionStorage.clear(); location.reload(); };
+    v.appendChild(b1); v.appendChild(b2);
+    v.appendChild(el('div', 'sub', `设备：${navigator.userAgent.slice(0, 150)}`));
+  }
 }
 
 function renderSet(meta) {
@@ -439,7 +458,22 @@ $('#nav-wrong').onclick = renderWrong;
 $('#nav-export').onclick = renderExport;
 
 updateBadge();
+window.addEventListener('unhandledrejection', (e) => {
+  const v = $('#view');
+  const msg = (e.reason && (e.reason.message || e.reason.name)) || String(e.reason);
+  if (v && !v.innerText.trim()) v.innerHTML = '<div class="empty">出错了：' + msg + '</div>';
+});
+window.addEventListener('error', (e) => {
+  const v = $('#view');
+  if (v && !v.innerText.trim()) v.innerHTML = '<div class="empty">脚本错误：' + e.message + '</div>';
+});
 (async function boot() {
+  if (!window.crypto || !crypto.subtle) {
+    const g = document.getElementById('gate');
+    g.style.display = 'flex';
+    g.querySelector('.gatebox').innerHTML = '<h1>浏览器不支持</h1><p>这个页面需要较新的浏览器<br>请用 Chrome / Edge / Safari 打开</p>';
+    return;
+  }
   const saved = sessionStorage.getItem(SEC_SESSION);
   if (saved) {
     try { await unlockWith(saved); await renderHome(); return; } catch (e) { sessionStorage.removeItem(SEC_SESSION); }
