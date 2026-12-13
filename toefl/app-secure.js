@@ -31,13 +31,32 @@ async function secDecrypt(buf) {
   const body = new Uint8Array(buf.slice(12));   // WebCrypto: 密文与 tag 连在一起
   return crypto.subtle.decrypt({ name: SEC_ALG, iv, tagLength: 128 }, SEC_KEY, body);
 }
-async function secBuf(path) {
-  const r = await fetch(path + (path.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return secDecrypt(await r.arrayBuffer());
+const DATA_VER = '20261213e';   // 数据版本：只有题库更新时才改这个值
+
+async function secBuf(path, tries = 2) {
+  const url = path + (path.includes('?') ? '&' : '?') + 'v=' + DATA_VER;
+  let lastErr = null;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try {
+      const r = await fetch(url, { cache: 'force-cache' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await secDecrypt(await r.arrayBuffer());
+    } catch (e) {
+      lastErr = e;
+      if (attempt + 1 < tries) await new Promise((res) => setTimeout(res, 350));
+    }
+  }
+  throw lastErr || new Error('网络错误');
 }
 async function secJSON(path) {
-  return JSON.parse(new TextDecoder().decode(await secBuf(path)));
+  const ck = 'tf_c:' + DATA_VER + ':' + path;
+  const hit = sessionStorage.getItem(ck);
+  if (hit) {
+    try { return JSON.parse(hit); } catch (e) { sessionStorage.removeItem(ck); }
+  }
+  const txt = new TextDecoder().decode(await secBuf(path));
+  try { sessionStorage.setItem(ck, txt); } catch (e) { /* 超配额就跳过缓存 */ }
+  return JSON.parse(txt);
 }
 async function secAudio(node, path) {
   try {
@@ -116,6 +135,9 @@ async function renderHome() {
     grid.appendChild(card);
   });
   v.appendChild(grid);
+  if (!fillData) {
+    secJSON('data/fill.enc').then((d) => { fillData = d; }).catch(() => {});
+  }
 }
 
 /* ---------- 打开套卷 ---------- */
@@ -472,6 +494,7 @@ function fillProgress() {
 
 async function renderFill() {
   setNav('fill');
+  if (fillData) { paintFill(); return; }
   const v = $('#view');
   v.innerHTML = '<div class="empty">正在加载填词题…</div>';
   try { await loadFillData(); } catch (e) {
