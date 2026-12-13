@@ -498,7 +498,11 @@ async function renderFill() {
   const v = $('#view');
   v.innerHTML = '<div class="empty">正在加载填词题…</div>';
   try { await loadFillData(); } catch (e) {
-    v.innerHTML = '<div class="empty">填词题库加载失败：' + ((e && e.message) || e) + '</div>';
+    v.innerHTML = '';
+    v.appendChild(el('div', 'empty', '填词题库加载失败：' + ((e && e.message) || e) + '<br><br>网络可能断了一下，点下面重试'));
+    const retry = el('button', 'btn', '重试');
+    retry.onclick = () => renderFill();
+    v.appendChild(retry);
     return;
   }
   paintFill();
