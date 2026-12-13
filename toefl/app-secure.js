@@ -135,8 +135,11 @@ async function renderHome() {
     grid.appendChild(card);
   });
   v.appendChild(grid);
-  if (!fillData) {
-    secJSON('data/fill.enc').then((d) => { fillData = d; }).catch(() => {});
+  if (!fillMeta) {
+    FILL_LOADER('data/fill-meta')
+      .then((m) => { fillMeta = m; return FILL_LOADER('data/fill-c01'); })
+      .then((d) => { fillChunks[0] = d.items || []; })
+      .catch(() => {});
   }
 }
 
@@ -472,53 +475,95 @@ function renderExport() {
 /* 填词题 loader */
 const FILL_LOADER = (p) => secJSON(p + '.enc');
 
-/* ---------- 填词题（Vincent 老师题库） ---------- */
+/* ---------- 填词题（Vincent 老师题库 · 分块懒加载） ---------- */
 const FILL_KEY = 'tf_fill_v1';
-let fillData = null;
+let fillMeta = null;
+const fillChunks = {};      // 块号 -> items[]
 let fillIdx = 0;
-let fillResult = null;
 
-async function loadFillData() {
-  if (fillData) return fillData;
-  fillData = await FILL_LOADER('data/fill');
+function fillChunkSize() { return (fillMeta && fillMeta.chunkSize) || 10; }
+function fillChunkName(c) { return 'data/fill-c' + String(c + 1).padStart(2, '0'); }
+
+async function loadFillMeta() {
+  if (fillMeta) return fillMeta;
+  fillMeta = await FILL_LOADER('data/fill-meta');
   const saved = LS.get(FILL_KEY, {});
-  fillIdx = saved.last || 0;
-  return fillData;
+  fillIdx = Math.max(0, Math.min(saved.last || 0, (fillMeta.count || 1) - 1));
+  return fillMeta;
 }
 
-function fillProgress() {
-  const saved = LS.get(FILL_KEY, {});
-  const done = Object.keys(saved.done || {}).length;
-  return { done, total: fillData ? fillData.items.length : 0 };
+async function ensureFillChunk(idx) {
+  const cs = fillChunkSize();
+  const c = Math.floor(idx / cs);
+  if (fillChunks[c]) return fillChunks[c];
+  const d = await FILL_LOADER(fillChunkName(c));
+  fillChunks[c] = d.items || [];
+  return fillChunks[c];
+}
+
+function fillItemAt(idx) {
+  const cs = fillChunkSize();
+  const c = Math.floor(idx / cs);
+  return (fillChunks[c] || [])[idx - c * cs];
+}
+
+/* 预取下一块（不阻塞当前渲染） */
+function prefetchNextChunk() {
+  const cs = fillChunkSize();
+  const c = Math.floor(fillIdx / cs);
+  const next = c + 1;
+  if (fillMeta && next < (fillMeta.chunks || 99)) {
+    ensureFillChunk(next * cs).catch(() => {});
+  }
 }
 
 async function renderFill() {
   setNav('fill');
-  if (fillData) { paintFill(); return; }
   const v = $('#view');
-  v.innerHTML = '<div class="empty">正在加载填词题…</div>';
-  try { await loadFillData(); } catch (e) {
-    v.innerHTML = '';
-    v.appendChild(el('div', 'empty', '填词题库加载失败：' + ((e && e.message) || e) + '<br><br>网络可能断了一下，点下面重试'));
-    const retry = el('button', 'btn', '重试');
-    retry.onclick = () => renderFill();
-    v.appendChild(retry);
-    return;
+  if (!fillMeta) {
+    v.innerHTML = '<div class="empty">正在加载填词题…</div>';
+    try { await loadFillMeta(); }
+    catch (e) {
+      v.innerHTML = '';
+      v.appendChild(el('div', 'empty', '题库加载失败：' + ((e && e.message) || e) + '<br><br>网络可能断了一下，点下面重试'));
+      const retry = el('button', 'btn', '重试');
+      retry.onclick = () => renderFill();
+      v.appendChild(retry);
+      return;
+    }
   }
-  paintFill();
+  await paintFill();
 }
 
-function paintFill() {
+async function paintFill() {
   const v = $('#view');
-  v.innerHTML = '';
-  const it = fillData.items[fillIdx];
+  const cs = fillChunkSize();
+  const chunkNo = Math.floor(fillIdx / cs) + 1;
+
+  let it = fillItemAt(fillIdx);
+  if (!it) {
+    v.innerHTML = '<div class="empty">正在加载第 ' + (fillIdx + 1) + ' 题…</div>';
+    try { await ensureFillChunk(fillIdx); }
+    catch (e) {
+      v.innerHTML = '';
+      v.appendChild(el('div', 'empty', '第 ' + (fillIdx + 1) + ' 题加载失败：' + ((e && e.message) || e)));
+      const retry = el('button', 'btn', '重试');
+      retry.onclick = () => paintFill();
+      v.appendChild(retry);
+      return;
+    }
+    it = fillItemAt(fillIdx);
+    if (!it) { v.innerHTML = '<div class="empty">题目数据异常</div>'; return; }
+  }
+  prefetchNextChunk();
+
   const saved = LS.get(FILL_KEY, {});
   const prev = (saved.done || {})[it.id];
 
-  const top = el('div', 'filltop');
-  top.appendChild(el('h1', null, '填词题专练'));
-  top.appendChild(el('p', 'sub', `第 ${fillIdx + 1} / ${fillData.items.length} 题 · Vincent 老师题库 · 2026 新制 Fill in the missing letters`));
-  v.appendChild(top);
+  v.innerHTML = '';
+  v.appendChild(el('h1', null, '填词题专练'));
+  v.appendChild(el('p', 'sub',
+    '第 ' + (fillIdx + 1) + ' / ' + fillMeta.count + ' 题 · Vincent 老师题库 · 第 ' + chunkNo + ' 批（已缓存 ' + Object.keys(fillChunks).length + ' 批）'));
 
   const box = el('div', 'fillbox');
   const para = el('div', 'fillpassage');
@@ -546,24 +591,27 @@ function paintFill() {
 
   const marks = el('div', 'fillmarks');
   marks.id = 'fill-marks';
+  if (prev && prev.score != null) {
+    marks.innerHTML = '<span class="sub">上次：<b>' + prev.score + '/10</b>（' + new Date(prev.ts).toLocaleDateString() + '）</span>';
+  }
   v.appendChild(marks);
 
   const row = el('div', 'row');
   const bPrev = el('button', 'btn ghost', '← 上一题');
   bPrev.disabled = fillIdx === 0;
-  bPrev.onclick = () => { fillIdx = Math.max(0, fillIdx - 1); saveFillPos(); paintFill(); };
+  bPrev.onclick = async () => { fillIdx = Math.max(0, fillIdx - 1); saveFillPos(); await paintFill(); };
   const bSubmit = el('button', 'btn', '提交判分');
-  bSubmit.onclick = () => gradeFill();
+  bSubmit.onclick = async () => { await gradeFill(); };
   const bShow = el('button', 'btn ghost', '显示答案');
   bShow.onclick = () => revealFill();
   const bNext = el('button', 'btn', '下一题 →');
-  bNext.onclick = () => { fillIdx = Math.min(fillData.items.length - 1, fillIdx + 1); saveFillPos(); paintFill(); };
+  bNext.onclick = async () => {
+    fillIdx = Math.min(fillMeta.count - 1, fillIdx + 1);
+    saveFillPos();
+    await paintFill();
+  };
   row.append(bPrev, bSubmit, bShow, bNext);
   v.appendChild(row);
-
-  if (prev && prev.score != null) {
-    marks.innerHTML = `<span class="sub">上次：<b>${prev.score}/10</b>（${new Date(prev.ts).toLocaleDateString()}）</span>`;
-  }
 }
 
 function saveFillPos() {
@@ -572,15 +620,11 @@ function saveFillPos() {
   LS.set(FILL_KEY, saved);
 }
 
-function readFillInputs() {
+async function gradeFill() {
+  const it = fillItemAt(fillIdx);
+  if (!it) return;
   const inputs = [...document.querySelectorAll('.fillinput')];
-  return inputs.map((i) => i.value.trim());
-}
-
-function gradeFill() {
-  const it = fillData.items[fillIdx];
-  const inputs = [...document.querySelectorAll('.fillinput')];
-  const typed = readFillInputs();
+  const typed = inputs.map((i) => i.value.trim());
   let score = 0;
   inputs.forEach((inp, k) => {
     const b = it.blanks[k];
@@ -597,24 +641,25 @@ function gradeFill() {
   saved.last = fillIdx;
   LS.set(FILL_KEY, saved);
 
-  const marks = $('#fill-marks');
   const total = it.blanks.length;
-  marks.innerHTML = `<div class="sub">得分：<b class="${score === total ? 'g' : score * 2 >= total ? 'y' : 'r'}">${score}/${total}</b> · 错题已记录</div>`;
-  updateBadge && updateBadge();
+  const marks = $('#fill-marks');
+  if (marks) {
+    marks.innerHTML = '<div class="sub">得分：<b class="' + (score === total ? 'g' : score * 2 >= total ? 'y' : 'r') + '">' + score + '/' + total + '</b> · 已记录</div>';
+  }
+  if (typeof updateBadge === 'function') updateBadge();
 }
 
 function revealFill() {
-  const it = fillData.items[fillIdx];
-  const inputs = [...document.querySelectorAll('.fillinput')];
-  inputs.forEach((inp, k) => {
+  const it = fillItemAt(fillIdx);
+  if (!it) return;
+  [...document.querySelectorAll('.fillinput')].forEach((inp, k) => {
     const b = it.blanks[k];
     inp.value = b.answer || b.word || '';
     inp.classList.add('shown');
   });
   const marks = $('#fill-marks');
-  marks.innerHTML = '<div class="sub">已显示答案（这次不计分）</div>';
+  if (marks) marks.innerHTML = '<div class="sub">已显示答案（这次不计分）</div>';
 }
-
 
 /* ---------- 导航 ---------- */
 function setNav(which) {
