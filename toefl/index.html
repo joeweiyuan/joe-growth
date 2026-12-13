@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>TOEFL 刷题器</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #gate{position:fixed;inset:0;background:#0f1216;display:none;align-items:center;justify-content:center;z-index:99}
+  .gatebox{width:340px;max-width:88vw;background:#171c22;border:1px solid #2b333d;border-radius:14px;padding:26px 24px;text-align:center}
+  .gatebox h1{font-size:19px;margin:0 0 6px}
+  .gatebox p{color:#98a4b3;font-size:13px;margin:0 0 18px;line-height:1.6}
+  .gatebox input{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:9px;border:1px solid #2b333d;background:#0f1216;color:#e8edf2;font-size:15px;outline:none}
+  .gatebox input:focus{border-color:#4ea1ff}
+  .gatebox button{width:100%;margin-top:12px;padding:11px;border:0;border-radius:9px;background:#4ea1ff;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  .gatebox button:disabled{opacity:.6;cursor:default}
+  #gate-err{color:#ff5b5b;font-size:12.5px;height:16px;margin-top:9px}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gatebox">
+    <h1>🔒 TOEFL 刷题器</h1>
+    <p>请输入家庭访问密码<br>（仅限 Joe 本人使用）</p>
+    <input id="gate-pass" type="password" autocomplete="off" placeholder="访问密码">
+    <button id="gate-btn">进入</button>
+    <div id="gate-err"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">🎯 TOEFL 刷题器 <span class="tag">2026 新制 · 6 分制</span></div>
+  <nav class="nav">
+    <button id="nav-home" class="navbtn active">套卷</button>
+    <button id="nav-wrong" class="navbtn">错题本 <span id="wrong-count" class="badge">0</span></button>
+    <button id="nav-export" class="navbtn">导出批改</button>
+  </nav>
+</header>
+
+<main id="view"></main>
+
+<footer class="foot">
+  <span id="foot-info">题库：ETS 官方免费练习卷 · 仅限家庭内部学习使用</span>
+</footer>
+
+<script src="app-secure.js?v=20261213c"></script>
+</body>
+</html>
