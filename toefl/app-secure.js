@@ -245,6 +245,11 @@ function renderMCQ(sec, box) {
         });
         expBox.innerHTML = `<div class="exp"><b>${mine === it.answer ? '✅ 正确' : '❌ 错误'} · 答案 ${it.answer}</b>${it.explain ? '<br>' + it.explain : ''}</div>`;
         submit.disabled = true;
+        // 记录"这题已作答"（进度与正确率统计都靠它）
+        const doneK = state.set.id + '::' + sec.key;
+        const doneArr = new Set(LS.get('tf_done_' + doneK, []));
+        doneArr.add(String(it.no));
+        LS.set('tf_done_' + doneK, [...doneArr]);
         recordProgress(sec.key);
         recordWrong(sec, g, it, mine);
       };
@@ -402,7 +407,7 @@ function recordWrong(sec, g, it, mine) {
   }
   if (pos < 0) {
     list.push({
-      key, set: state.set.id, section: sec.title, no: it.no, type: it.type || '',
+      key, set: state.set.id, secKey: sec.key, section: sec.title, no: it.no, type: it.type || '',
       question: it.question, mine, answer: it.answer, explain: it.explain || '',
       at: new Date().toISOString(),
     });
@@ -494,21 +499,102 @@ function renderWrong() {
 }
 
 /* ---------- 导出批改 ---------- */
+function buildStats() {
+  const wrong = getWrongList();
+  const mcqWrong = wrong.filter((w) => w.kind !== 'fill');
+  const fillWrong = wrong.filter((w) => w.kind === 'fill');
+
+  // 填词
+  const done = LS.get(FILL_KEY, {}).done || {};
+  const recs = Object.values(done);
+  const scoreSum = recs.reduce((a, r) => a + (r.score || 0), 0);
+  const blankSum = recs.reduce((a, r) => a + (r.total || 10), 0);
+  let unanswered = 0, spelling = 0;
+  const wordCount = {};
+  fillWrong.forEach((w) => (w.blanks || []).forEach((b) => {
+    if (!b.user) unanswered += 1; else spelling += 1;
+    const cw = (b.correct || '').toLowerCase();
+    if (cw) wordCount[cw] = (wordCount[cw] || 0) + 1;
+  }));
+  const topWrongWords = Object.entries(wordCount).sort((a, b) => b[1] - a[1]).slice(0, 12)
+    .map(([w, n]) => ({ word: w, times: n }));
+
+  // 选择题：按 套卷+模块
+  const prog = LS.get(KEY_PROG, {});
+  const bySection = [];
+  Object.keys(prog).forEach((set) => {
+    Object.keys(prog[set] || {}).forEach((secKey) => {
+      const answered = (prog[set][secKey] || {}).done || 0;
+      if (!answered) return;
+      const wrongN = mcqWrong.filter((w) => w.set === set && w.secKey === secKey).length;
+      bySection.push({
+        set, section: secKey, answered, wrong: wrongN,
+        accuracy: answered ? +(((answered - wrongN) / answered) * 100).toFixed(1) : null,
+      });
+    });
+  });
+  const mcqAnswered = bySection.reduce((a, x) => a + x.answered, 0);
+
+  return {
+    fill: {
+      attempted_items: recs.length,
+      score_sum: scoreSum,
+      blank_total: blankSum,
+      accuracy: blankSum ? +((scoreSum / blankSum) * 100).toFixed(1) : null,
+      error_types: { unanswered, spelling_wrong: spelling },
+      top_wrong_words: topWrongWords,
+    },
+    mcq: {
+      answered: mcqAnswered,
+      wrong: mcqWrong.length,
+      accuracy: mcqAnswered ? +(((mcqAnswered - mcqWrong.length) / mcqAnswered) * 100).toFixed(1) : null,
+      by_section: bySection,
+    },
+    wrong_items: wrong.length,
+  };
+}
+
 function renderExport() {
   setNav('export');
   const v = $('#view'); v.innerHTML = '';
   v.appendChild(el('h1', null, '导出批改'));
-  v.appendChild(el('p', 'sub', '把写作/口语作答导出成一个文件，发给六六 → 按 6 分制 rubric 逐句批改'));
 
+  const stats = buildStats();
+  v.appendChild(el('p', 'sub', '导出一个 JSON，发给六六 → 客观题出统计、写作按 6 分制 rubric 逐句批改'));
+
+  // —— 统计预览 ——
+  const card = el('div', 'panel');
+  card.appendChild(el('h3', null, '📊 本次统计'));
+  const acc = stats.fill.accuracy;
+  card.appendChild(el('div', 'hint',
+    `填词：已做 ${stats.fill.attempted_items} 题 · 得分 ${stats.fill.score_sum}/${stats.fill.blank_total}` +
+    (acc != null ? ` · 正确率 <b>${acc}%</b>` : '') +
+    ` · 未作答空 ${stats.fill.error_types.unanswered} 个 · 拼写/词形错 ${stats.fill.error_types.spelling_wrong} 个`));
+  card.appendChild(el('div', 'hint',
+    `选择题：已答 ${stats.mcq.answered} 题 · 错 ${stats.mcq.wrong} 题` +
+    (stats.mcq.accuracy != null ? ` · 正确率 <b>${stats.mcq.accuracy}%</b>` : '')));
+
+  if (stats.fill.top_wrong_words.length) {
+    card.appendChild(el('div', 'hint', '高频错词：' +
+      stats.fill.top_wrong_words.map((x) => `${x.word}(${x.times})`).join('、')));
+  }
+  if (stats.mcq.by_section.length) {
+    const tb = el('div');
+    tb.innerHTML = stats.mcq.by_section.map((x) =>
+      `<div class="hint">${x.set} · ${x.section}：答 ${x.answered} · 错 ${x.wrong} · 正确率 ${x.accuracy}%</div>`).join('');
+    card.appendChild(tb);
+  }
+  v.appendChild(card);
+
+  // —— 写作待批 ——
   const subs = LS.get(KEY_SUB, {});
   const keys = Object.keys(subs);
-  v.appendChild(el('div', 'hint', `待批改条目：${keys.length} 条`));
-  if (!keys.length) v.appendChild(el('div', 'empty', '还没有保存的写作作答'));
+  v.appendChild(el('div', 'hint', `待批改写作：${keys.length} 条`));
   keys.forEach((k) => {
-    const s = subs[k];
+    const sub = subs[k];
     const p = el('div', 'panel');
-    p.appendChild(el('h3', null, `${s.set} · ${s.type} · ${s.words} 词`));
-    p.appendChild(el('div', 'passage', s.text || '(空)'));
+    p.appendChild(el('h3', null, `${sub.set} · ${sub.type} · ${sub.words} 词`));
+    p.appendChild(el('div', 'passage', sub.text || '(空)'));
     v.appendChild(p);
   });
 
@@ -516,9 +602,11 @@ function renderExport() {
   const btn = el('button', 'btn', '⬇ 下载 submission.json');
   btn.onclick = () => {
     const payload = {
-      student: 'Joe', app: 'toefl-trainer', version: 1,
+      student: 'Joe', app: 'toefl-trainer', version: 2,
       exported_at: new Date().toISOString(),
-      wrong: LS.get(KEY_WRONG, []),
+      stats: buildStats(),
+      fill_done: LS.get(FILL_KEY, {}).done || {},
+      wrong: getWrongList(),
       submissions: subs,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -530,7 +618,6 @@ function renderExport() {
   row.appendChild(btn);
   v.appendChild(row);
 }
-
 
 /* 填词题 loader */
 const FILL_LOADER = (p) => secJSON(p + '.enc');
