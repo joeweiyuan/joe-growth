@@ -73,3 +73,10 @@ textarea:focus{outline:none;border-color:var(--acc)}
 .fillinput.shown{color:var(--warn);border-color:var(--warn)}
 .fillmarks{margin:10px 0 4px;min-height:22px}
 .g{color:var(--ok)}.y{color:var(--warn)}.r{color:var(--bad)}
+
+/* 批小结 / 错题明细 */
+.batchsum{margin:16px 0;padding:14px 16px;border-radius:12px;background:#16202b;border:1px solid #2b4a68;line-height:1.9;font-size:14.5px}
+.wrongitem .blanklist{margin:10px 0 8px}
+.wrongitem .blankrow{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;padding:3px 0;border-bottom:1px dashed #232b35}
+.wrongitem .bn{color:var(--dim);min-width:44px}
+h2{font-size:15px;color:var(--dim);margin:22px 0 8px;font-weight:600}

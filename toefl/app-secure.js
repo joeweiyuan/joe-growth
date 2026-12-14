@@ -393,10 +393,14 @@ function markDone(key) {
   return arr;
 }
 function recordWrong(sec, g, it, mine) {
-  if (mine === it.answer) return;
   const list = LS.get(KEY_WRONG, []);
   const key = `${state.set.id}::${sec.key}::${g.id}::${it.no}`;
-  if (!list.some((x) => x.key === key)) {
+  const pos = list.findIndex((x) => x.key === key);
+  if (mine === it.answer) {
+    if (pos >= 0) { list.splice(pos, 1); LS.set(KEY_WRONG, list); updateBadge(); }
+    return;
+  }
+  if (pos < 0) {
     list.push({
       key, set: state.set.id, section: sec.title, no: it.no, type: it.type || '',
       question: it.question, mine, answer: it.answer, explain: it.explain || '',
@@ -411,25 +415,81 @@ function updateBadge() {
 }
 
 /* ---------- 错题本 ---------- */
+function fmtDate(ts) {
+  try { return new Date(ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return ''; }
+}
+
+function gotoFill(idx) {
+  fillIdx = idx;
+  saveFillPos();
+  renderFill();
+  window.scrollTo(0, 0);
+}
+
 function renderWrong() {
   setNav('wrong');
   const v = $('#view'); v.innerHTML = '';
   v.appendChild(el('h1', null, '错题本'));
-  const list = LS.get(KEY_WRONG, []);
-  v.appendChild(el('p', 'sub', `共 ${list.length} 题 · 按套卷/题型自查`));
-  if (!list.length) { v.appendChild(el('div', 'empty', '还没有错题，去刷题吧 ♪')); return; }
-  const panel = el('div', 'panel');
-  list.slice().reverse().forEach((w) => {
-    const d = el('div', 'wrongitem');
-    d.innerHTML = `<b>${w.set} · ${w.section} · Q${w.no}</b> <span class="pill">${w.type}</span><br>
-      ${w.question}<br>
-      <span style="color:#ff5b5b">你的答案：${w.mine}</span> · <span style="color:#34c759">正确：${w.answer}</span>
-      ${w.explain ? `<div class="hint">${w.explain}</div>` : ''}`;
-    panel.appendChild(d);
-  });
-  v.appendChild(panel);
+
+  const list = getWrongList();
+  const fills = list.filter((x) => x.kind === 'fill');
+  const mcqs = list.filter((x) => x.kind !== 'fill');
+
+  v.appendChild(el('p', 'sub',
+    '共 ' + list.length + ' 题（填词 ' + fills.length + ' · 选择 ' + mcqs.length + '）· 重做对了会自动从本子里消掉'));
+
+  if (!list.length) {
+    v.appendChild(el('div', 'empty', '还没有错题，去刷题吧 ♪'));
+    return;
+  }
+
+  if (fills.length) {
+    v.appendChild(el('h2', null, '填词题（' + fills.length + '）'));
+    const panel = el('div', 'panel');
+    fills.slice().sort((a, b) => b.ts - a.ts).forEach((w) => {
+      const d = el('div', 'wrongitem');
+      const head = el('div');
+      head.innerHTML = '<b>填词 · 第 ' + w.no + ' 题</b> ' +
+        '<span class="pill">' + w.score + '/' + w.total + '</span> ' +
+        '<span class="hint">' + fmtDate(w.ts) + ' · 第 ' + w.batch + ' 批</span>';
+      d.appendChild(head);
+      d.appendChild(el('div', 'hint', (w.passage || '') + '…'));
+
+      const tb = el('div', 'blanklist');
+      (w.blanks || []).forEach((b, i) => {
+        const row = el('div', 'blankrow');
+        row.innerHTML = '<span class="bn">空' + (i + 1) + '</span>' +
+          '<span class="bu">你填：<b class="r">' + (b.user || '（空）') + '</b></span>' +
+          '<span class="bc">正确：<b class="g">' + (b.correct || '') + '</b></span>';
+        tb.appendChild(row);
+      });
+      d.appendChild(tb);
+
+      const redo = el('button', 'btn ghost', '重做这题 →');
+      redo.onclick = () => gotoFill(w.no - 1);
+      d.appendChild(redo);
+      panel.appendChild(d);
+    });
+    v.appendChild(panel);
+  }
+
+  if (mcqs.length) {
+    v.appendChild(el('h2', null, '选择题（' + mcqs.length + '）'));
+    const panel = el('div', 'panel');
+    mcqs.slice().reverse().forEach((w) => {
+      const d = el('div', 'wrongitem');
+      d.innerHTML = '<b>' + w.set + ' · ' + w.section + ' · Q' + w.no + '</b> <span class="pill">' + (w.type || '') + '</span><br>' +
+        (w.question || '') + '<br>' +
+        '<span style="color:#ff5b5b">你的答案：' + w.mine + '</span> · <span style="color:#34c759">正确：' + w.answer + '</span>' +
+        (w.explain ? '<div class="hint">' + w.explain + '</div>' : '');
+      panel.appendChild(d);
+    });
+    v.appendChild(panel);
+  }
+
   const clr = el('button', 'btn ghost', '清空错题本');
-  clr.onclick = () => { if (confirm('确定清空？')) { LS.set(KEY_WRONG, []); updateBadge(); renderWrong(); } };
+  clr.onclick = () => { if (confirm('确定清空？')) { setWrongList([]); updateBadge(); renderWrong(); } };
   v.appendChild(clr);
 }
 
@@ -565,6 +625,18 @@ async function paintFill() {
   v.appendChild(el('p', 'sub',
     '第 ' + (fillIdx + 1) + ' / ' + fillMeta.count + ' 题 · Vincent 老师题库 · 第 ' + chunkNo + ' 批（已缓存 ' + Object.keys(fillChunks).length + ' 批）'));
 
+  if (fillIdx % cs === 0 && fillIdx > 0) {
+    const su = fillBatchSummary(fillIdx / cs - 1);
+    if (su.attempts) {
+      const nd = batchSummaryNode(fillIdx / cs - 1);
+      const x = el('button', 'btn ghost', '收起');
+      x.style.cssText = 'margin-left:10px;padding:2px 10px;font-size:12px';
+      x.onclick = () => nd.remove();
+      nd.appendChild(x);
+      v.appendChild(nd);
+    }
+  }
+
   const box = el('div', 'fillbox');
   const para = el('div', 'fillpassage');
   it.parts.forEach((part) => {
@@ -604,13 +676,15 @@ async function paintFill() {
   bSubmit.onclick = async () => { await gradeFill(); };
   const bShow = el('button', 'btn ghost', '显示答案');
   bShow.onclick = () => revealFill();
+  const bSum = el('button', 'btn ghost', '本批小结');
+  bSum.onclick = () => showBatchSummary(Math.floor(fillIdx / fillChunkSize()));
   const bNext = el('button', 'btn', '下一题 →');
   bNext.onclick = async () => {
     fillIdx = Math.min(fillMeta.count - 1, fillIdx + 1);
     saveFillPos();
     await paintFill();
   };
-  row.append(bPrev, bSubmit, bShow, bNext);
+  row.append(bPrev, bSubmit, bShow, bSum, bNext);
   v.appendChild(row);
 }
 
@@ -625,28 +699,97 @@ async function gradeFill() {
   if (!it) return;
   const inputs = [...document.querySelectorAll('.fillinput')];
   const typed = inputs.map((i) => i.value.trim());
+  const detail = [];
   let score = 0;
   inputs.forEach((inp, k) => {
     const b = it.blanks[k];
     const t = typed[k].toLowerCase().replace(/[^a-z]/g, '');
     const word = (b.prefix + t).toLowerCase();
-    const ok = t && (t === (b.answer || '').toLowerCase() || word === (b.word || '').toLowerCase());
+    const ok = !!(t && (t === (b.answer || '').toLowerCase() || word === (b.word || '').toLowerCase()));
     inp.classList.remove('ok', 'bad');
     inp.classList.add(ok ? 'ok' : 'bad');
     if (ok) score += 1;
+    detail.push({ prefix: b.prefix, user: typed[k], correct: b.answer || b.word || '', ok });
   });
+
+  const total = it.blanks.length;
   const saved = LS.get(FILL_KEY, {});
   saved.done = saved.done || {};
-  saved.done[it.id] = { score, ts: Date.now(), answers: typed };
+  saved.done[it.id] = { score, ts: Date.now(), answers: typed, idx: fillIdx, total };
   saved.last = fillIdx;
   LS.set(FILL_KEY, saved);
 
-  const total = it.blanks.length;
+  // 错题本：整题一条，带逐空明细（重做对了就自动销账）
+  recordFillWrong(it, score, total, detail);
+
   const marks = $('#fill-marks');
   if (marks) {
-    marks.innerHTML = '<div class="sub">得分：<b class="' + (score === total ? 'g' : score * 2 >= total ? 'y' : 'r') + '">' + score + '/' + total + '</b> · 已记录</div>';
+    marks.innerHTML = '<div class="sub">得分：<b class="' + (score === total ? 'g' : score * 2 >= total ? 'y' : 'r') + '">' +
+      score + '/' + total + '</b> · 已记录' + (score < total ? '（错题已进错题本）' : '') + '</div>';
   }
   if (typeof updateBadge === 'function') updateBadge();
+
+  // 每做完一批（10 题）自动出小结
+  if ((fillIdx + 1) % fillChunkSize() === 0) showBatchSummary(Math.floor(fillIdx / fillChunkSize()));
+}
+
+function recordFillWrong(it, score, total, detail) {
+  const list = getWrongList();
+  const key = 'fill::' + it.id;
+  const idx = list.findIndex((x) => x.key === key);
+  if (score === total) {
+    if (idx >= 0) { list.splice(idx, 1); setWrongList(list); }
+    return;
+  }
+  const rec = {
+    kind: 'fill', key, id: it.id, no: fillIdx + 1, batch: Math.floor(fillIdx / fillChunkSize()) + 1,
+    score, total, ts: Date.now(),
+    passage: (it.parts || []).filter((p) => p.type === 'text').map((p) => p.v).join('').slice(0, 220),
+    blanks: detail.filter((d) => !d.ok),
+    at: new Date().toISOString(),
+  };
+  if (idx >= 0) list[idx] = rec; else list.push(rec);
+  setWrongList(list);
+}
+
+function getWrongList() { return LS.get(KEY_WRONG, []); }
+function setWrongList(list) { LS.set(KEY_WRONG, list); }
+
+function fillBatchSummary(batch) {
+  const cs = fillChunkSize();
+  const start = batch * cs;
+  const end = Math.min(start + cs, fillMeta.count);
+  const done = (LS.get(FILL_KEY, {}).done) || {};
+  const rows = [];
+  let sum = 0, maxSum = 0;
+  const wrongNos = [];
+  for (let i = start; i < end; i++) {
+    const rec = Object.values(done).find((d) => d.idx === i);
+    if (rec) {
+      sum += rec.score;
+      maxSum += rec.total || 10;
+      if (rec.score < (rec.total || 10)) wrongNos.push(i + 1);
+    }
+  }
+  const attempts = Object.values(done).filter((d) => d.idx >= start && d.idx < end).length;
+  return { batch: batch + 1, from: start + 1, to: end, attempts, sum, maxSum, wrongNos };
+}
+
+function batchSummaryNode(batch) {
+  const su = fillBatchSummary(batch);
+  const box = el('div', 'batchsum');
+  box.innerHTML = '<b>📊 第 ' + su.batch + ' 批小结（第 ' + su.from + '–' + su.to + ' 题）</b><br>' +
+    '已做 <b>' + su.attempts + '/' + (su.to - su.from + 1) + '</b> 题 · 得分 <b>' + su.sum + '/' + su.maxSum + '</b>' +
+    (su.wrongNos.length ? ' · 错题：<span class="r">第 ' + su.wrongNos.join('、') + ' 题</span>' : ' · <span class="g">全对 🎉</span>');
+  box.dataset.su = JSON.stringify(su);
+  return box;
+}
+
+function showBatchSummary(batch) {
+  document.querySelectorAll('.batchsum').forEach((n) => n.remove());
+  const box = batchSummaryNode(batch);
+  $('#view').appendChild(box);
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function revealFill() {
