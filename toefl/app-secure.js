@@ -466,7 +466,8 @@ function renderWrong() {
         const row = el('div', 'blankrow');
         row.innerHTML = '<span class="bn">空' + (i + 1) + '</span>' +
           '<span class="bu">你填：<b class="r">' + (b.user || '（空）') + '</b></span>' +
-          '<span class="bc">正确：<b class="g">' + (b.correct || '') + '</b></span>';
+          '<span class="bc">正确：<b class="g">' + ((b.prefix || '') + (b.correct || '')) + '</b>' +
+          (b.correct ? '（补 ' + b.correct + '）' : '') + '</span>';
         tb.appendChild(row);
       });
       d.appendChild(tb);
@@ -513,7 +514,7 @@ function buildStats() {
   const wordCount = {};
   fillWrong.forEach((w) => (w.blanks || []).forEach((b) => {
     if (!b.user) unanswered += 1; else spelling += 1;
-    const cw = (b.correct || '').toLowerCase();
+    const cw = (((b.prefix || '') + (b.correct || '')).toLowerCase());
     if (cw) wordCount[cw] = (wordCount[cw] || 0) + 1;
   }));
   const topWrongWords = Object.entries(wordCount).sort((a, b) => b[1] - a[1]).slice(0, 12)
