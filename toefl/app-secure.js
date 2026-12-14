@@ -31,7 +31,7 @@ async function secDecrypt(buf) {
   const body = new Uint8Array(buf.slice(12));   // WebCrypto: 密文与 tag 连在一起
   return crypto.subtle.decrypt({ name: SEC_ALG, iv, tagLength: 128 }, SEC_KEY, body);
 }
-const DATA_VER = '20261213e';   // 数据版本：只有题库更新时才改这个值
+const DATA_VER = '20261214a';   // 数据版本：只有题库更新时才改这个值
 
 async function secBuf(path, tries = 2) {
   const url = path + (path.includes('?') ? '&' : '?') + 'v=' + DATA_VER;
