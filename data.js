@@ -13,6 +13,7 @@
  *      （可选 plus:true → 显示 ¥18,000+；free:true → 显示"已含"）
  *   2. 同时在 expense-ledger.md 中添加明细记录
  *   ✅ 年度小计 / 累计合计 / 投入页明细 全部自动更新，无需改 HTML
+ */
 
 const SITE_DATA = {
   // ========== 基本档案 ==========
@@ -56,8 +57,8 @@ const SITE_DATA = {
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福考试报名费（12/12 三战）", "amount": 2100},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福培训课（10 次课 · 第二期 · Vincent 老师）", "amount": 10800},
       {"date": "2026-09-08", "cat": "TEST", "item": "🆕 托福新课（Vincent 老师）", "amount": 10800},
-      {"date": "2026-09", "cat": "TU", "item": "🏫 光剑美高学费（10年级）", "amount": 300000},
-      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 100000},
+      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 300000},
+      {"date": "2026-09", "cat": "ROW", "item": "🚣 赛艇校队常规训练（年费 · 含校补2万）", "amount": 100000},
       {"date": "2026-08-16~08-22", "cat": "TEST", "item": "托福集训（上海超级学长·8/22考试）", "amount": 0, "free": true},
       {"date": "2026-08-15", "cat": "TRAV", "item": "返程机票 CX841+CX380", "amount": 0, "free": true},
       {"date": "2026-07底", "cat": "TEST", "item": "托福培训（上海超级学长·补款）", "amount": 7000, "plus": true},
