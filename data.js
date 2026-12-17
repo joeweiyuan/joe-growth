@@ -78,6 +78,13 @@ const SITE_DATA = {
     weeklyHours: 6,
     schedule: '周六口写 + 周日听阅',
 
+    /** 实考成绩（ETS 官方成绩单，逐字读图） */
+    examResults: [
+      { date: '2026-08-22', label: '首考', total: 3.5, total120: 65, reading: 4.0, listening: 4.0, writing: 2.5, speaking: 4.0 },
+      { date: '2026-08-30', label: '二战', total: 4.0, total120: 80, reading: 3.5, listening: 5.0, writing: 3.0, speaking: 4.5 },
+      { date: '2026-12-12', label: '三战', total: 4.0, total120: null, reading: 3.5, listening: 5.0, writing: 2.5, speaking: 4.0 }
+    ],
+
     /** 实考日期（报名即入档） */
     examDates: [
       { date: '2026-08-22', label: '首考' },
