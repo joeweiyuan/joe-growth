@@ -58,7 +58,7 @@ const SITE_DATA = {
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福考试报名费（12/12 三战）", "amount": 2100},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福培训课（10 次课 · 第二期 · Vincent 老师）", "amount": 10800},
       {"date": "2026-09-08", "cat": "TEST", "item": "🆕 托福新课（Vincent 老师）", "amount": 10800},
-      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 302100},
+      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 300000},
       {"date": "2026-09", "cat": "ROW", "item": "🚣 赛艇校队常规训练（年费 · 含校补2万）", "amount": 100000},
       {"date": "2026-08-30", "cat": "TEST", "item": "📝 TOEFL 报名费（8/30 二战）", "amount": 2100},
       {"date": "2026-08-30", "cat": "TEST", "item": "⚡ TOEFL 报名加急费（一场）", "amount": 280},
