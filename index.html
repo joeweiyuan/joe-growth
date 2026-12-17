@@ -712,7 +712,7 @@ a:hover{text-decoration:underline}
   <div class="expense-summary">
     <div class="expense-big">
       <div class="label">📅 历经年数</div>
-      <div class="num">11 <small>年</small></div>
+      <div class="num" id="expense-years-count">12 <small>年</small></div>
     </div>
     <div class="expense-big">
       <div class="label">💰 累计投入</div>
@@ -720,82 +720,14 @@ a:hover{text-decoration:underline}
     </div>
   </div>
 
-  <!-- By Year -->
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2026年（预高 · 9年级）</div>
-    <div class="expense-row"><span class="cat">ROW</span><span class="item">🚣 赛艇校队常规训练（年费·含校补2万）</span><span class="amt">¥100,000</span></div>
-    <div class="expense-row"><span class="cat">OTHER</span><span class="item">🇺🇸 UC Davis 冬令营</span><span class="amt">¥80,000</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">📚 托福培训（4月·第一次）</span><span class="amt">¥18,000+</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">📚 托福培训（7月底·补款）</span><span class="amt">¥7,000+</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">⛺ 泰州赛艇集训（6/18-7/12）</span><span class="amt">¥25,000</span></div>
-    <div class="expense-row"><span class="cat">TRAV</span><span class="item">✈️ MU587 PVG→JFK 直飞</span><span class="amt">¥16,200</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">🇺🇸 藤校赛艇合练+夏令营</span><span class="amt">¥61,061</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">📚 8月托福集训（已含上两项）</span><span class="amt">已含</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">🇺🇸 境外接待旅游费用</span><span class="amt">¥36,391</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">👨‍🏫 陪同老师分摊费用</span><span class="amt">¥7,500</span></div>
-    <div class="expense-row"><span class="cat">TRAV</span><span class="item">💰 境外备用金</span><span class="amt">¥3,500</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">🆕 托福新课（Vincent老师·10节）</span><span class="amt">¥10,800</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">📝 托福考试报名费（12/12 三战）</span><span class="amt">¥2,100</span></div>
-    <div class="expense-row"><span class="cat">TEST</span><span class="item">📚 托福培训（第二期·Vincent老师·10节）</span><span class="amt">¥10,800</span></div>
-    <div class="expense-row"><span class="cat">TUT</span><span class="item">📘 AP 化学一对一（30h·星辉国际·Queen老师）</span><span class="amt">¥24,225</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">🚣 康奈尔赛艇训练营（12/7–12/10·Ben Olsen）</span><span class="amt">¥15,000</span></div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">🏫 光剑美高 10年级学费（2026-2027学年）</span><span class="amt">¥300,000</span></div>
-    <div class="expense-row" style="border-top:1px solid var(--gold);margin-top:6px;padding-top:8px">
-      <span></span><span class="item" style="font-weight:600">本年已记录</span><span class="amt" style="color:var(--gold)" id="expense-year-2026">¥717,577+</span>
-    </div>
-  </div>
+  <!-- By Year（由 data.js 的 expenses.items 自动渲染） -->
+  <div id="expenses-years"></div>
 
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2025年（初三 · 转光剑美高）</div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">🇨🇳 浙江金华水上中心赛艇集训（1/26~2/2·8天寒假）</span><span class="amt">¥8,400</span></div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">光剑美高 9年级学费</span><span class="amt">¥300,000</span></div>
-    <div class="expense-row"><span class="cat">ROW-C</span><span class="item">🇺🇸 波士顿大学赛艇教练训练营（11/11·5天）</span><span class="amt">¥20,000</span></div>
-    <div class="expense-row" style="border-top:1px solid var(--card2);margin-top:4px;padding-top:6px">
-      <span></span><span class="item" style="font-weight:600">年度合计</span><span class="amt" id="expense-year-2025">¥328,400</span>
-    </div>
-  </div>
+  <!-- 待确认（不进合计） -->
+  <div id="expenses-pending"></div>
 
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2024年（初二）</div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">初中学费</span><span class="amt">¥300,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目寒假集训（2024-01）</span><span class="amt">¥8,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 暑期科创营（2024-07）</span><span class="amt">¥20,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🇺🇸 匹兹堡国际发明大会（银奖+最佳创意奖）</span><span class="amt">¥100,000</span></div>
-    <div class="expense-row" style="border-top:1px solid var(--card2);margin-top:4px;padding-top:6px">
-      <span></span><span class="item" style="font-weight:600">年度合计</span><span class="amt" id="expense-year-2024">¥428,000</span>
-    </div>
-  </div>
-
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2023年（初一）</div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">初中学费</span><span class="amt">¥300,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目寒假集训（2023-01）</span><span class="amt">¥8,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目暑期集训（2023-07）</span><span class="amt">¥20,000</span></div>
-    <div class="expense-row" style="border-top:1px solid var(--card2);margin-top:4px;padding-top:6px">
-      <span></span><span class="item" style="font-weight:600">年度合计</span><span class="amt" id="expense-year-2023">¥328,000</span>
-    </div>
-  </div>
-
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2019–2022年（小学 · 含桨板+科创）</div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">小学学费（每年¥200,000 × 4年）</span><span class="amt">¥800,000</span></div>
-    <div class="expense-row"><span class="cat">HOBBY</span><span class="item">🛶 桨板训练（4年，三年级起）</span><span class="amt">¥80,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目暑期集训（2019-07 / 2021-07）</span><span class="amt">¥40,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目寒暑期集训（2022-01 / 2022-07）</span><span class="amt">¥28,000</span></div>
-    <div class="expense-row" style="border-top:1px solid var(--card2);margin-top:4px;padding-top:6px">
-      <span></span><span class="item" style="font-weight:600">4年合计</span><span class="amt" id="expense-year-2019-2022">¥948,000</span>
-    </div>
-  </div>
-
-  <div class="expense-year">
-    <div class="expense-year-title">🏫 2017–2018年（小学）</div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">小学学费（每年¥200,000 × 2年）</span><span class="amt">¥400,000</span></div>
-    <div class="expense-row"><span class="cat">STEM</span><span class="item">🔬 科创项目暑期集训（2018-07）</span><span class="amt">¥20,000</span></div>
-  </div>
-
-  <div class="expense-year">
-    <div class="expense-year-title">👶 2015–2016年（幼儿园）</div>
-    <div class="expense-row"><span class="cat">TU</span><span class="item">幼儿园学费（每年¥110,000 × 2年）</span><span class="amt">¥220,000</span></div>
+  <div style="font-size:.72rem;color:var(--text3);margin:10px 0 4px;line-height:1.7">
+    📌 数据来源：expense-ledger.md · 本页全部数字由 <code>data.js</code> 的 <code>expenses.items</code> 自动计算（改 data.js → 页面自动更新，无需改 HTML）
   </div>
 
   <div class="back-home-btn"><a href="#" onclick="switchPage('home');return false">← 返回首页</a></div>
@@ -1650,19 +1582,6 @@ function toggleWordList(name) {
   ];
   expenseTotalEls.forEach(el => { if (el) el.textContent = d.expenses.display; });
 
-  // 各年度小计自动填充
-  const yearMap = {
-    'expense-year-2026': d.expenses.years[2026],
-    'expense-year-2025': d.expenses.years[2025],
-    'expense-year-2024': d.expenses.years[2024],
-    'expense-year-2023': d.expenses.years[2023],
-    'expense-year-2019-2022': d.expenses.years[2019] + d.expenses.years[2020] + d.expenses.years[2021] + d.expenses.years[2022]
-  };
-  Object.entries(yearMap).forEach(([id, val]) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = '¥' + val.toLocaleString();
-  });
-
   // 档案
   const map = {
     'val-birthday': d.profile.birthday,
@@ -1676,6 +1595,54 @@ function toggleWordList(name) {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   });
+})();
+</script>
+<script>
+// 培养投入页：全部由 data.js 的 expenses.items 渲染（唯一数据源）
+(function() {
+  var E = SITE_DATA && SITE_DATA.expenses;
+  if (!E || !E.items) return;
+  var host = document.getElementById('expenses-years');
+  if (!host) return;
+
+  var years = Object.keys(E.byYear).map(Number).sort(function(a, b) { return a - b; });
+  var cnt = document.getElementById('expense-years-count');
+  if (cnt) cnt.innerHTML = years.length + ' <small>年</small>';
+
+  var html = '';
+  for (var k = years.length - 1; k >= 0; k--) {
+    var y = years[k];
+    var rows = E.items.filter(function(x) { return Number(String(x.date).slice(0, 4)) === y; });
+    var label = (E.yearLabels && E.yearLabels[y]) ? E.yearLabels[y] : '';
+    html += '<div class="expense-year">';
+    html += '<div class="expense-year-title">🏫 ' + y + '年' + (label ? '（' + label + '）' : '') + '</div>';
+    rows.forEach(function(x) {
+      var amt = x.free ? '已含' : ('¥' + Number(x.amount || 0).toLocaleString() + (x.plus ? '+' : ''));
+      html += '<div class="expense-row"><span class="cat">' + x.cat + '</span>' +
+        '<span class="item">' + x.item + '</span>' +
+        '<span class="amt">' + amt + '</span></div>';
+    });
+    html += '<div class="expense-row" style="border-top:1px solid var(--card2);margin-top:4px;padding-top:6px">' +
+      '<span></span><span class="item" style="font-weight:600">年度合计</span>' +
+      '<span class="amt" style="color:var(--gold)">¥' + Number(E.byYear[y]).toLocaleString() + '</span></div>';
+    html += '</div>';
+  }
+  host.innerHTML = html;
+
+  // 待确认
+  var pend = document.getElementById('expenses-pending');
+  if (pend && E.pending && E.pending.length) {
+    var ph = '<div class="expense-year" style="border-color:rgba(251,191,36,.35)">' +
+      '<div class="expense-year-title" style="color:var(--gold)">⏳ 待确认（未计入合计）</div>';
+    E.pending.forEach(function(x) {
+      ph += '<div class="expense-row"><span class="cat">' + x.cat + '</span>' +
+        '<span class="item">' + x.item + (x.note ? ' <span style="color:var(--text3)">· ' + x.note + '</span>' : '') + '</span>' +
+        '<span class="amt">¥' + Number(x.amount || 0).toLocaleString() + '</span></div>';
+    });
+    ph += '<div class="expense-row"><span></span><span class="item" style="font-weight:600">待确认合计</span>' +
+      '<span class="amt">¥' + Number(E.pendingTotal).toLocaleString() + '</span></div></div>';
+    pend.innerHTML = ph;
+  }
 })();
 </script>
 
