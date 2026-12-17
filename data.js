@@ -54,11 +54,15 @@ const SITE_DATA = {
     items: [
       {"date": "2026-12-01", "cat": "ROW-C", "item": "🚣 赛艇训练营（12/7–12/10 · Ben Olsen）", "amount": 15000},
       {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 化学一对一（30 小时 · Queen 老师）", "amount": 24225},
+      {"date": "2026-11-21", "cat": "TUT", "item": "🎧 AP 化学试听课（1 小时 · Queen 老师）", "amount": 850},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福考试报名费（12/12 三战）", "amount": 2100},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福培训课（10 次课 · 第二期 · Vincent 老师）", "amount": 10800},
       {"date": "2026-09-08", "cat": "TEST", "item": "🆕 托福新课（Vincent 老师）", "amount": 10800},
-      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 300000},
+      {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 302100},
       {"date": "2026-09", "cat": "ROW", "item": "🚣 赛艇校队常规训练（年费 · 含校补2万）", "amount": 100000},
+      {"date": "2026-08-30", "cat": "TEST", "item": "📝 TOEFL 报名费（8/30 二战）", "amount": 2100},
+      {"date": "2026-08-30", "cat": "TEST", "item": "⚡ TOEFL 报名加急费（一场）", "amount": 280},
+      {"date": "2026-08-22", "cat": "TEST", "item": "📝 TOEFL 报名费（8/22 首考）", "amount": 2100},
       {"date": "2026-08-16~08-22", "cat": "TEST", "item": "托福集训（上海超级学长·8/22考试）", "amount": 0, "free": true},
       {"date": "2026-08-15", "cat": "TRAV", "item": "返程机票 CX841+CX380", "amount": 0, "free": true},
       {"date": "2026-07底", "cat": "TEST", "item": "托福培训（上海超级学长·补款）", "amount": 7000, "plus": true},
@@ -101,8 +105,6 @@ const SITE_DATA = {
 
     // 待确认（不进合计，页面单独区块显示）
     pending: [
-      {"date": "2026-08-22", "cat": "TEST", "item": "📝 托福考试报名费（8/22 首考）", "amount": 2100, "note": "按 12/12 同价估算，待家主确认"},
-      {"date": "2026-08-30", "cat": "TEST", "item": "📝 托福考试报名费（8/30 二战）", "amount": 2100, "note": "按 12/12 同价估算，待家主确认"},
       {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 化学考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05-06 考试）"},
       {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 微积分考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05 考试）"},
       {"date": "2026-09", "cat": "ROW-C", "item": "🏆 赛艇比赛报名费 / 差旅", "amount": null, "note": "金额待补"},
