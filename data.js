@@ -103,12 +103,30 @@ const SITE_DATA = {
     pending: [
       {"date": "2026-08-22", "cat": "TEST", "item": "📝 托福考试报名费（8/22 首考）", "amount": 2100, "note": "按 12/12 同价估算，待家主确认"},
       {"date": "2026-08-30", "cat": "TEST", "item": "📝 托福考试报名费（8/30 二战）", "amount": 2100, "note": "按 12/12 同价估算，待家主确认"},
+      {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 化学考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05-06 考试）"},
+      {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 微积分考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05 考试）"},
+      {"date": "2026-09", "cat": "ROW-C", "item": "🏆 赛艇比赛报名费 / 差旅", "amount": null, "note": "金额待补"},
+      {"date": "2026-09", "cat": "TU", "item": "🏫 校内杂费（书本 / 校服 / 活动）", "amount": null, "note": "金额待补"},
+      {"date": "2026-09", "cat": "TUT", "item": "📚 AP 教材", "amount": null, "note": "金额待补"},
     ],
 
     yearLabels: {
       2015: '幼儿/低年级', 2016: '幼儿/低年级', 2017: '小学', 2018: '小学',
       2019: '小学', 2020: '小学', 2021: '小学', 2022: '小学',
       2023: '初中', 2024: '初中', 2025: '初三 · 转美高预高', 2026: '预高 · 9年级'
+    },
+
+    // 分类标签（改颜色/名称只改这里）
+    catMeta: {
+      TU: { label: '学费', color: '#2E75B6' },
+      TEST: { label: '标化', color: '#C9A227' },
+      ROW: { label: '赛艇', color: '#2E7D32' },
+      'ROW-C': { label: '赛艇营', color: '#1B8A5A' },
+      STEM: { label: '科创', color: '#7B4FB5' },
+      TRAV: { label: '差旅', color: '#8A6D3B' },
+      TUT: { label: '学科', color: '#B5445E' },
+      OTHER: { label: '其他', color: '#6B7280' },
+      HOBBY: { label: '兴趣', color: '#C2681A' }
     },
 
     get byYear() {
