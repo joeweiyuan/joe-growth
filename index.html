@@ -1312,6 +1312,16 @@ a:hover{text-decoration:underline}
   if (ed) {
     var colors2 = ['var(--accent)', 'var(--expense)', 'var(--sports)'];
     var html = '';
+    if (T.examResults && T.examResults.length) {
+      for (var j = 0; j < T.examResults.length; j++) {
+        var er = T.examResults[j];
+        html += '<div class="milestone-row"><div class="dot" style="background:' + colors2[j % 3] + '"></div>' +
+          '<div class="m-date">' + er.date.slice(5) + '</div>' +
+          '<div class="m-event"><strong>📝 ' + er.label + '：总分 ' + er.total + '</strong>' +
+          '<div style="font-size:.78rem;color:var(--text2);margin-top:2px">读 ' + er.reading + ' · 听 ' + er.listening +
+          ' · 写 ' + er.writing + ' · 口 ' + er.speaking + '</div></div></div>';
+      }
+    }
     for (var i = 0; i < T.targetLevels.length; i++) {
       var tl = T.targetLevels[i];
       html += '<div class="milestone-row"><div class="dot" style="background:' + colors2[i] + '"></div>' +
