@@ -1617,8 +1617,11 @@ function toggleWordList(name) {
     html += '<div class="expense-year">';
     html += '<div class="expense-year-title">🏫 ' + y + '年' + (label ? '（' + label + '）' : '') + '</div>';
     rows.forEach(function(x) {
+      var cm = (E.catMeta || {})[x.cat] || {};
+      var catLabel = cm.label || x.cat;
+      var catStyle = cm.color ? ' style="color:' + cm.color + ';background:' + cm.color + '1f;border:1px solid ' + cm.color + '40"' : '';
       var amt = x.free ? '已含' : ('¥' + Number(x.amount || 0).toLocaleString() + (x.plus ? '+' : ''));
-      html += '<div class="expense-row"><span class="cat">' + x.cat + '</span>' +
+      html += '<div class="expense-row"><span class="cat"' + catStyle + ' title="' + x.cat + '">' + catLabel + '</span>' +
         '<span class="item">' + x.item + '</span>' +
         '<span class="amt">' + amt + '</span></div>';
     });
@@ -1635,9 +1638,12 @@ function toggleWordList(name) {
     var ph = '<div class="expense-year" style="border-color:rgba(251,191,36,.35)">' +
       '<div class="expense-year-title" style="color:var(--gold)">⏳ 待确认（未计入合计）</div>';
     E.pending.forEach(function(x) {
-      ph += '<div class="expense-row"><span class="cat">' + x.cat + '</span>' +
+      var cm2 = (E.catMeta || {})[x.cat] || {};
+      var catStyle2 = cm2.color ? ' style="color:' + cm2.color + ';background:' + cm2.color + '1f;border:1px solid ' + cm2.color + '40"' : '';
+      var amt2 = (x.amount == null) ? '待补' : ('¥' + Number(x.amount).toLocaleString());
+      ph += '<div class="expense-row"><span class="cat"' + catStyle2 + ' title="' + x.cat + '">' + (cm2.label || x.cat) + '</span>' +
         '<span class="item">' + x.item + (x.note ? ' <span style="color:var(--text3)">· ' + x.note + '</span>' : '') + '</span>' +
-        '<span class="amt">¥' + Number(x.amount || 0).toLocaleString() + '</span></div>';
+        '<span class="amt">' + amt2 + '</span></div>';
     });
     ph += '<div class="expense-row"><span></span><span class="item" style="font-weight:600">待确认合计</span>' +
       '<span class="amt">¥' + Number(E.pendingTotal).toLocaleString() + '</span></div></div>';
