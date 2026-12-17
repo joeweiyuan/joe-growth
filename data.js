@@ -57,6 +57,7 @@ const SITE_DATA = {
       {"date": "2026-11-21", "cat": "TUT", "item": "🎧 AP 化学试听课（1 小时 · Queen 老师）", "amount": 850},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福考试报名费（12/12 三战）", "amount": 2100},
       {"date": "2026-11-16", "cat": "TEST", "item": "📝 托福培训课（10 次课 · 第二期 · Vincent 老师）", "amount": 10800},
+      {"date": "2026-10-19", "cat": "TEST", "item": "📝 AP 考试报名费（3 门：AP 化学 / AP 微积分 / AP 物理）", "amount": 4560},
       {"date": "2026-09-08", "cat": "TEST", "item": "🆕 托福新课（Vincent 老师）", "amount": 10800},
       {"date": "2026-09", "cat": "TU", "item": "🏫 美高 10 年级学费（2026-2027 学年）", "amount": 300000},
       {"date": "2026-09", "cat": "ROW", "item": "🚣 赛艇校队常规训练（年费 · 含校补2万）", "amount": 100000},
@@ -105,8 +106,6 @@ const SITE_DATA = {
 
     // 待确认（不进合计，页面单独区块显示）
     pending: [
-      {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 化学考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05-06 考试）"},
-      {"date": "2026-11-25", "cat": "TUT", "item": "📘 AP 微积分考试报名费（2027-05）", "amount": null, "note": "金额待补（2027-05 考试）"},
       {"date": "2026-09", "cat": "ROW-C", "item": "🏆 赛艇比赛报名费 / 差旅", "amount": null, "note": "金额待补"},
       {"date": "2026-09", "cat": "TU", "item": "🏫 校内杂费（书本 / 校服 / 活动）", "amount": null, "note": "金额待补"},
       {"date": "2026-09", "cat": "TUT", "item": "📚 AP 教材", "amount": null, "note": "金额待补"},
