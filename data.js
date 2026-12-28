@@ -25,9 +25,9 @@ const SITE_DATA = {
     gpaTerm: '2024-2025学年下学期期末',
     toefl: '4.0 / 6.0',
     toeflTarget: '≥5.0 (年底)',
-    rowing2k: "7'24\"1 (PB 🚀)",
-    rowing2kLatest: "7'24\"1 (Jul 🚀)",
-    rowingTarget: "✅ 7'24\"1 · 目标已超",
+    rowing2k: "7'15\"0 (PB 🚀)",
+    rowing2kLatest: "7'15\"0 (Dec 28 🚀)",
+    rowingTarget: "✅ 7'15\"0 · 超队定 7:20",
     offerpath: '🚀 Offer路书',
     offerpathUnis: 119,
     offerpathRecords: 4709,
@@ -461,13 +461,13 @@ const SITE_DATA = {
   // 🚣 赛艇全部数据
   // ================================================================
   rowing: {
-    bestTime: "7'24\"1",
-    bestTimeDate: '2026-07-12',
-    latestTime: "7'24\"1",
-    latestTimeDate: '2026-07-12',
+    bestTime: "7'15\"0",
+    bestTimeDate: '2026-12-28',
+    latestTime: "7'15\"0",
+    latestTimeDate: '2026-12-28',
     targets: [
-      { time: "7'24\"1", deadline: '2026-07-12', label: '✅ 泰州集训末测试·PB！' },
-      { time: '7:10', deadline: '2026-12', label: '年底目标' },
+      { time: "7'15\"0", deadline: '2026-12-28', label: '✅ 12月队测·2km PB！超队定 7:20' },
+      { time: '7:10', deadline: '2026-12', label: '家主三阶①（7:15 差 5 秒）' },
       { time: '7:00', deadline: '2028', label: '巅峰目标·MIT招募标准' }
     ],
 
@@ -486,13 +486,14 @@ const SITE_DATA = {
       { date: '2026-07-31', event: '🥇 MIT夏校收官赛夺冠！', detail: '搭档美国队友 · 最后时刻反超 · 国际首胜', status: 'gold' },
       { date: '2026-08-03~05', event: '🚣 达特茅斯赛艇夏校', detail: 'Friends of Dartmouth Rowing Boathouse', status: 'normal' },
       { date: '2026-08-09~11', event: '🚣 宾大(UPenn)赛艇夏校', detail: 'Burk-Bergman Boathouse, Philadelphia', status: 'normal' },
+      { date: '2026-12-28', event: '🚀 12月队测 · 2km 全新 PB！', detail: "7'15\"0 · 超队定目标 7:20.0 · 每个 500m 前后半程平均、无后程衰减 · 韩教练满意", status: 'gold' },
       { date: '2026-09-24', event: '🎽 上海赛艇公开赛（暨世界赛艇联合会上海冲刺赛）· 四人混合双桨', detail: "淘汰赛 1'57\"77 · 第7名/8队（计时赛冲出赛道失误 >2'00\"）· 国际级城市冲刺赛首秀", status: 'normal' },
     ],
 
     /** 当前问题诊断 */
     issues: [
-      { problem: '发力顺序不对', detail: '第3段掉速至1\'59"5', severity: 'high' },
-      { problem: '体力分配不合理', detail: '前后半程差8.4秒', severity: 'high' },
+      { problem: '发力顺序不对', detail: '9/24 第3段掉速至 1\'59"5（12/28 队测无衰减，待视频确认）', severity: 'medium' },
+      { problem: '体力分配（已改善）', detail: '9/24 前后半程差 8.4 秒 → 12/28 队测每个 500m 前后半程平均、无衰减', severity: 'low' },
       { problem: '情绪控制', detail: '急了反而更慢', severity: 'medium' },
       { problem: '航向控制/偏航打板', detail: '9/24公开赛：计时赛冲出赛道、淘汰赛偏航+打板', severity: 'high' }
     ],
@@ -551,13 +552,13 @@ const SITE_DATA = {
       { label: '总天数', value: '58天', detail: '6/18 出发 → 8/15 抵沪' },
       { label: '集训天数', value: '25天', detail: '泰州封闭集训 · 全勤' },
       { label: '藤校站', value: '4+1', detail: '耶鲁·MIT·达特茅斯·宾大' },
-      { label: '2km PB', value: "7'24\"1", detail: '泰州收官 · 全新生涯纪录' },
+      { label: '泰州收官', value: "7'24\"1", detail: '当时PB · 集训25天破纪录' },
       { label: '冠军', value: '🥇×1', detail: 'MIT收官赛国际首胜' },
       { label: '跨洋飞行', value: '2段', detail: 'MU587 去 · CX841+CX380 回' }
     ],
     stops: [
       { n: 1, date: '6/18', name: '上海', icon: '🚌', note: '出发 · 赴泰州集训', color: '#b9770e' },
-      { n: 2, date: '6/18-7/12', name: '泰州 · 水上训练基地', icon: '🚣', note: '25天封闭集训 · 2km PB 7:24.1', color: '#d4ac0d' },
+      { n: 2, date: '6/18-7/12', name: '泰州 · 水上训练基地', icon: '🚣', note: '25天封闭集训 · 2km PB 7:24.1（当时）', color: '#d4ac0d' },
       { n: 3, date: '7/12-7/19', name: '上海', icon: '🏠', note: '返沪休整 · 赴美准备', color: '#b9770e' },
       { n: 4, date: '7/19', name: '上海浦东 PVG', icon: '✈️', note: 'MU587 出发赴美', color: '#1a5276' },
       { n: 5, date: '7/19-21', name: '纽约 JFK', icon: '🛬', note: '落地美国 · 第一晚酒店', color: '#1a5276' },
